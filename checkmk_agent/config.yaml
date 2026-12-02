@@ -1,0 +1,25 @@
+name: Checkmk Agent
+version: "0.1.0-rc2"
+slug: checkmk_agent
+description: Monitor this Home Assistant machine with Checkmk
+url: https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: services
+boot: auto
+host_network: true
+hassio_api: true
+hassio_role: manager
+ports:
+  6556/tcp: 6556
+options:
+  port: 6556
+  only_from: []
+  encryption_secret: ""
+schema:
+  port: port
+  only_from:
+    - str
+  encryption_secret: password?
