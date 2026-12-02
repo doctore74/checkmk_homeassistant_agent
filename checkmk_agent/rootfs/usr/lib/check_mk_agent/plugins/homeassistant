@@ -1,0 +1,41 @@
+#!/bin/bash
+# Checkmk agent plug-in: Home Assistant data from the Supervisor API.
+# Output: one line per endpoint, "<endpoint> <compact JSON of .data>".
+TOKEN_FILE=/run/checkmk/supervisor_token
+[ -r "$TOKEN_FILE" ] || exit 0
+TOKEN=$(cat "$TOKEN_FILE")
+
+get() {
+    curl -sf --max-time 10 -H "Authorization: Bearer ${TOKEN}" "http://supervisor/$1" \
+        | jq -c '.data // empty' 2>/dev/null
+}
+
+echo "<<<homeassistant_supervisor:sep(0)>>>"
+for ep in info core/info os/info host/info supervisor/info resolution/info backups; do
+    data=$(get "$ep") && [ -n "$data" ] && echo "$ep $data"
+done
+
+# Apps ("addons" in the API): list plus stats of every started one.
+# The stats endpoints take 1-2 s each (Docker samples the values), so all of them
+# (core/stats included) are fetched in parallel.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+stats_eps=(core/stats)
+apps=$(get addons)
+if [ -n "$apps" ]; then
+    echo "addons $(jq -c '{addons: [.addons[] | {slug, name, version, version_latest, update_available, state}]}' <<<"$apps")"
+    for slug in $(jq -r '.addons[] | select(.state == "started") | .slug' <<<"$apps"); do
+        stats_eps+=("addons/${slug}/stats")
+    done
+fi
+i=0
+for ep in "${stats_eps[@]}"; do
+    get "$ep" > "$tmp/$i" &
+    i=$((i + 1))
+done
+wait
+i=0
+for ep in "${stats_eps[@]}"; do
+    [ -s "$tmp/$i" ] && echo "$ep $(cat "$tmp/$i")"
+    i=$((i + 1))
+done

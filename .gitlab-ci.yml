@@ -1,0 +1,163 @@
+# Cheap checks on every push; images, MKP and release only on tags.
+include:
+- template: Security/Secret-Detection.gitlab-ci.yml
+
+default:
+  tags: [home, linux, public]
+
+stages:
+- test
+- secret-detection
+- build
+- release
+
+variables:
+  SECRET_DETECTION_ENABLED: 'true'
+  CHECKMK_VERSION: "2.5.0p22"
+  CHECKMK_EDITION: "ultimate"
+  CHECKMK_VERSION_24: "2.4.0p42"
+  CHECKMK_EDITION_24: "cloud"
+  PACKAGE_NAME: "homeassistant_agent"
+  APP_IMAGE: "$CI_REGISTRY_IMAGE/{arch}-checkmk-agent"
+
+secret_detection:
+  stage: secret-detection
+
+lint:
+  stage: test
+  image: python:3.13-alpine
+  script:
+  - apk add --no-cache bash shellcheck
+  - pip install --quiet pyyaml
+  - python -m py_compile $(find package scripts -name '*.py')
+  - shellcheck -x scripts/*.sh checkmk_agent/rootfs/run.sh checkmk_agent/rootfs/usr/bin/cmk-agent-wrapper checkmk_agent/rootfs/usr/lib/check_mk_agent/plugins/homeassistant
+  - |
+    python - <<'PY'
+    import yaml
+    for f in ("repository.yaml", "checkmk_agent/config.yaml", "checkmk_agent/build.yaml"):
+        yaml.safe_load(open(f))
+    print("YAML OK")
+    PY
+
+# Tag version, app version (config.yaml) and MKP fallback version must agree.
+check_version:
+  stage: test
+  image: alpine:3.22
+  rules:
+  - if: '$CI_COMMIT_TAG'
+  script:
+  - |
+    v="${CI_COMMIT_TAG#v}"
+    grep -q "^version: \"$v\"$" checkmk_agent/config.yaml || { echo "config.yaml version is not $v"; exit 1; }
+    grep -q "MKP_VERSION:-$v}" scripts/build_mkp.sh || { echo "build_mkp.sh version is not $v"; exit 1; }
+    grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section $v"; exit 1; }
+
+build_app_images:
+  stage: build
+  image: docker:27
+  rules:
+  - if: '$CI_COMMIT_TAG'
+  script:
+  - v="${CI_COMMIT_TAG#v}"
+  - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  # aarch64 is built under QEMU emulation; registers the handler on the runner host.
+  - docker run --privileged --rm tonistiigi/binfmt --install arm64
+  - docker buildx create --name hacmk --use 2>/dev/null || docker buildx use hacmk
+  - |
+    set -e
+    for arch in amd64 aarch64; do
+      case "$arch" in amd64) platform=linux/amd64 ;; aarch64) platform=linux/arm64 ;; esac
+      from="$(sed -n "s/^  ${arch}: //p" checkmk_agent/build.yaml)"
+      image="$(echo "$APP_IMAGE" | sed "s/{arch}/$arch/")"
+      echo "=== $arch: $from -> $image:$v"
+      docker buildx build --platform "$platform" \
+        --build-arg BUILD_FROM="$from" --build-arg BUILD_ARCH="$arch" --build-arg BUILD_VERSION="$v" \
+        -t "$image:$v" --push checkmk_agent
+    done
+
+build_mkp:
+  stage: build
+  image: docker:27
+  rules:
+  - if: '$CI_COMMIT_TAG'
+  script:
+  - apk add --no-cache bash curl python3
+  - export MKP_VERSION="${CI_COMMIT_TAG#v}"
+  - image="$(./scripts/pull_checkmk_image.sh "$CHECKMK_VERSION" "$CHECKMK_EDITION")"
+  - ./scripts/build_mkp.sh "$image"
+  - built_mkp="dist/${PACKAGE_NAME}-${MKP_VERSION}.mkp"
+  - test -f "$built_mkp"
+  - echo "MKP_VERSION=$MKP_VERSION" > release.env
+  - |
+    http_code="$(curl -s -o /tmp/upload.json -w '%{http_code}' \
+      --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$built_mkp" \
+      "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${PACKAGE_NAME}/${MKP_VERSION}/${PACKAGE_NAME}-${MKP_VERSION}.mkp")"
+    echo "Generic package upload HTTP status: $http_code"; cat /tmp/upload.json; echo
+    case "$http_code" in 200|201) ;; *) exit 1 ;; esac
+  artifacts:
+    paths:
+    - dist/*.mkp
+    expire_in: 30 days
+    reports:
+      dotenv: release.env
+
+.test_mkp:
+  stage: build
+  image: docker:27
+  rules:
+  - if: '$CI_COMMIT_TAG'
+  before_script:
+  - apk add --no-cache bash curl python3
+  - export MKP_VERSION="${CI_COMMIT_TAG#v}"
+
+test_mkp_community:
+  extends: .test_mkp
+  script:
+  - image="$(./scripts/pull_checkmk_image.sh "$CHECKMK_VERSION" community)"
+  - ./scripts/build_mkp.sh "$image"
+
+test_mkp_2.4:
+  extends: .test_mkp
+  script:
+  - image="$(./scripts/pull_checkmk_image.sh "$CHECKMK_VERSION_24" "$CHECKMK_EDITION_24")"
+  - ./scripts/build_mkp.sh "$image"
+
+# 3.0.0 only exists as daily builds so far: always the newest one, non-blocking.
+test_mkp_3.0:
+  extends: .test_mkp
+  allow_failure: true
+  script:
+  - |
+    version="$(curl -s "https://hub.docker.com/v2/repositories/checkmk/check-mk-ultimate/tags?page_size=100&name=3.0.0-20" \
+      | python3 -c 'import sys, json; print(max(t["name"] for t in json.load(sys.stdin)["results"]))')"
+    echo "Newest 3.0.0 daily: $version"
+  - image="$(./scripts/pull_checkmk_image.sh "$version" ultimate)"
+  - ./scripts/build_mkp.sh "$image"
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  rules:
+  - if: '$CI_COMMIT_TAG'
+  needs:
+  - job: check_version
+  - job: build_app_images
+  - job: build_mkp
+    artifacts: true
+  - job: test_mkp_community
+  - job: test_mkp_2.4
+  - job: test_mkp_3.0
+  script:
+  - |
+    awk -v v="## [${MKP_VERSION}]" 'index($0, v) == 1 {f = 1; next} /^## \[/ {f = 0} f' CHANGELOG.md > release_notes.md
+    test -s release_notes.md
+    cat release_notes.md
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: "Checkmk Agent for Home Assistant $CI_COMMIT_TAG"
+    description: ./release_notes.md
+    assets:
+      links:
+      - name: "$PACKAGE_NAME-$MKP_VERSION.mkp"
+        url: "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$MKP_VERSION/$PACKAGE_NAME-$MKP_VERSION.mkp"
+        link_type: package

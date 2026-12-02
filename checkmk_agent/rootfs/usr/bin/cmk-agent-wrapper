@@ -1,0 +1,39 @@
+#!/bin/bash
+# Called by socat per connection: enforce only_from, then run the agent.
+ONLY_FROM=/etc/check_mk/only_from
+peer="${SOCAT_PEERADDR#::ffff:}"
+
+ip2int() {
+    local IFS=.
+    # shellcheck disable=SC2086
+    set -- $1
+    echo $(( ($1 << 24) + ($2 << 16) + ($3 << 8) + $4 ))
+}
+
+allowed() {
+    [ -s "$ONLY_FROM" ] || return 0
+    local entry net bits mask
+    while read -r entry; do
+        [ -n "$entry" ] || continue
+        if [ "$entry" = "$peer" ]; then return 0; fi
+        case "$entry" in
+            */*)
+                [[ "$peer" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+                net="${entry%/*}"; bits="${entry#*/}"
+                [[ "$net" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ && "$bits" =~ ^[0-9]+$ ]] || continue
+                (( bits <= 32 )) || continue
+                mask=$(( bits == 0 ? 0 : (0xFFFFFFFF << (32 - bits)) & 0xFFFFFFFF ))
+                if (( ($(ip2int "$peer") & mask) == ($(ip2int "$net") & mask) )); then return 0; fi
+                ;;
+        esac
+    done < "$ONLY_FROM"
+    return 1
+}
+
+if ! allowed; then
+    echo "Connection from ${peer} refused (only_from)" >&2
+    exit 0
+fi
+# Report the Home Assistant machine, not the app container.
+export MK_HOST_VIEW=1
+exec /usr/bin/check_mk_agent
