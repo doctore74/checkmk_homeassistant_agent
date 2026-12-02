@@ -30,10 +30,22 @@ allowed() {
     return 1
 }
 
+# Connection log for the status page: "<epoch> <peer> <result> <seconds>", last 100.
+LOG=/run/checkmk/connections.log
+log() {
+    echo "$(date +%s) ${peer} $1 $2" >> "$LOG"
+    if [ "$(wc -l < "$LOG")" -gt 150 ]; then
+        tail -n 100 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+    fi
+}
+
 if ! allowed; then
     echo "Connection from ${peer} refused (only_from)" >&2
+    log refused 0
     exit 0
 fi
 # Report the Home Assistant machine, not the app container.
 export MK_HOST_VIEW=1
-exec /usr/bin/check_mk_agent
+start=$(date +%s)
+/usr/bin/check_mk_agent
+log ok $(( $(date +%s) - start ))

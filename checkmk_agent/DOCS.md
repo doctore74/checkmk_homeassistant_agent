@@ -12,6 +12,11 @@ the Supervisor (versions and updates, apps, backups, repairs).
 | `only_from` | empty | IPs or IPv4 networks (`192.168.1.0/24`) allowed to query the agent; empty = everybody |
 | `encryption_secret` | empty | optional secret; if set, the output is encrypted |
 
+## Status page
+
+Open **Checkmk Agent** in the sidebar (or "Open Web UI" on the app page): agent state,
+last queries by Checkmk, configuration, the raw agent output and the setup steps.
+
 ## Add the host in Checkmk
 
 1. Create a host with the IP of your Home Assistant machine.

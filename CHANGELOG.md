@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Status page in Home Assistant (Ingress, entry **Checkmk Agent** in the sidebar): agent
+  state, address, encryption, allowed clients, the last queries by Checkmk (answered or
+  refused), the raw agent output on request, setup steps for Checkmk and links to Checkmk.
+  Reachable only through Home Assistant, not from the network; never shows the secret.
+
 ## [0.1.0] - 2026-12-03
 
 First release.

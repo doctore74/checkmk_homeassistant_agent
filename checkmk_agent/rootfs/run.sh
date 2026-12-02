@@ -33,5 +33,28 @@ else
     bashio::log.warning "only_from is empty - every client may query the agent."
 fi
 
+# Status for the Ingress page (never contains the secret).
+host_ip=$(curl -sf -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/network/info \
+    | jq -r '[.data.interfaces[] | select(.primary) | .ipv4.address[]?][0] // empty' | cut -d/ -f1) || host_ip=""
+{
+    echo "PORT=${port}"
+    echo "ENCRYPTED=$([ -f /etc/check_mk/encryption.cfg ] && echo yes || echo no)"
+    echo "ONLY_FROM='$(tr '\n' ' ' < /etc/check_mk/only_from | sed 's/ *$//')'"
+    echo "HOST_IP=${host_ip}"
+    echo "APP_VERSION=$(bashio::app.version)"
+    echo "STARTED=$(date +%s)"
+} > /run/checkmk/status.env
+chmod 644 /run/checkmk/status.env
+touch /run/checkmk/connections.log
+chmod 755 /run/checkmk
+chmod 644 /run/checkmk/connections.log
+chmod 600 /run/checkmk/supervisor_token
+
+# Ingress status page: only on the internal Supervisor network, never on the LAN.
+ingress_ip=$(bashio::app.ip_address)
+ingress_port=$(bashio::app.ingress_port)
+httpd -f -p "${ingress_ip}:${ingress_port}" -h /var/www &
+bashio::log.info "Status page on ${ingress_ip}:${ingress_port} (Ingress)."
+
 bashio::log.info "Checkmk agent listening on TCP port ${port}."
 exec socat "TCP-LISTEN:${port},reuseaddr,fork" EXEC:/usr/bin/cmk-agent-wrapper

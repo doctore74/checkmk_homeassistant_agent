@@ -68,6 +68,15 @@ install it under **Setup > Extension packages** (or `mkp add` + `mkp enable` as 
    encryption (Linux, Solaris, Windows)** for this host, with the same secret.
 3. Run the service discovery and activate the changes.
 
+## Status page in Home Assistant
+
+The app adds **Checkmk Agent** to the Home Assistant sidebar: is the agent running, when did
+Checkmk last query it (and who was refused), how is it configured, what exactly does
+Checkmk receive - plus the steps to add the machine in Checkmk. The page is only reachable
+through Home Assistant (Ingress, admins only) and never shows the encryption secret.
+
+![Status page](docs/screenshots/status_page.png)
+
 ## Configuration
 
 Two rules under **Setup > Services > Service monitoring rules**:
