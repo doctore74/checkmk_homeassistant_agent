@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- HW/SW inventory: Home Assistant OS as operating system, hardware (manufacturer, product,
+  CPU, BIOS), a **Home Assistant** node (versions, machine, board, boot slot, data disk,
+  channel, time zone, boot time, health) and the tables **Apps** and **Backups**.
+- Host labels `homeassistant/installation` (`os` / `supervised`), `homeassistant/machine`
+  and `homeassistant/channel`.
+
+### Changed
+
+- Checkmk now sees Home Assistant OS instead of the app's Alpine base as the operating system
+  (`cmk/os_name`, `cmk/os_version`, `cmk/os_platform`).
+- The app uses the Checkmk logo as icon and logo in Home Assistant (with trademark notice).
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

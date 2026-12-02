@@ -7,7 +7,7 @@ import json
 import time
 from datetime import datetime, timezone
 
-from cmk.agent_based.v2 import Result, Service, State
+from cmk.agent_based.v2 import Attributes, HostLabel, Result, Service, State, TableRow
 
 from cmk_addons.plugins.homeassistant_agent.agent_based import homeassistant_supervisor as m
 
@@ -19,9 +19,13 @@ def line(endpoint, data):
 now = time.time()
 iso = lambda ts: datetime.fromtimestamp(ts, timezone.utc).isoformat()
 table = [
-    line("info", {"homeassistant": "2026.11.2", "supervisor": "2026.11.0",
+    line("info", {"homeassistant": "2026.11.2", "supervisor": "2026.11.0", "hassos": "18.4",
                   "operating_system": "Home Assistant OS 18.4", "machine": "qemux86-64",
-                  "supported": True}),
+                  "channel": "stable", "supported": True}),
+    line("host/info", {"kernel": "6.18.58-haos", "chassis": "vm", "disk_total": 30.8,
+                       "boot_timestamp": 1795298351760891}),
+    line("hardware", {"vendor": "QEMU", "product": "Standard PC", "cpu_model": "KVM", "cpus": "2",
+                      "machine": "x86_64", "bios_vendor": "", "dt_model": ""}),
     line("core/info", {"version": "2026.11.2", "version_latest": "2026.11.3", "update_available": True}),
     line("core/stats", {"cpu_percent": 3.5, "memory_usage": 1089662976}),
     line("os/info", {"version": "18.4", "version_latest": "18.4", "update_available": False}),
@@ -71,4 +75,21 @@ assert list(m.discover_homeassistant_app(s)) == [Service(item="Mosquitto broker"
 assert State.worst(*states(m.check_homeassistant_app("Mosquitto broker", s))) == State.OK
 assert states(m.check_homeassistant_app("Stopped app", s))[0] == State.CRIT
 assert states(m.check_homeassistant_app("Gone", s)) == [State.UNKNOWN]
+labels = list(m.host_label_homeassistant_supervisor(s))
+assert HostLabel("homeassistant/installation", "os") in labels, labels
+assert HostLabel("homeassistant/machine", "qemux86-64") in labels, labels
+assert HostLabel("homeassistant/channel", "stable") in labels, labels
+
+inv = list(m.inventory_homeassistant(s))
+attrs = {tuple(a.path): a.inventory_attributes for a in inv if isinstance(a, Attributes)}
+assert attrs[("software", "os")]["name"] == "Home Assistant OS", attrs
+assert attrs[("software", "os")]["version"] == "18.4", attrs
+assert attrs[("hardware", "system")]["manufacturer"] == "QEMU", attrs
+assert attrs[("hardware", "cpu")]["cpus"] == 2, attrs
+assert ("software", "bios") not in attrs, attrs  # empty values are left out
+app = attrs[("software", "applications", "homeassistant")]
+assert app["core_version"] == "2026.11.2" and app["boot_time"] == 1795298351, app
+rows = [r for r in inv if isinstance(r, TableRow)]
+assert {r.key_columns["slug"] for r in rows if r.path[-1] == "apps"} == {"core_mosquitto", "x_stopped"}
+assert len([r for r in rows if r.path[-1] == "backups"]) == 0  # synthetic backups have no slug
 print("OK")
