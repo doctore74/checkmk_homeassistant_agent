@@ -1,0 +1,94 @@
+# Concept: Checkmk Agent add-on for Home Assistant
+
+## Goal
+
+A Home Assistant add-on that runs a Checkmk agent directly on the Home Assistant machine
+(HA OS / Supervised). Checkmk gets the data from the machine itself plus Home Assistant
+specific information from the Supervisor. Installing it should take minutes and make it easy
+to get started with Checkmk.
+
+Out of scope: Home Assistant entities/integrations via the HA REST API - an existing special
+agent covers that already.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  CMK[Checkmk server] -- "TCP 6556 (pull, optional encryption)" --> AG[Add-on: check_mk_agent<br/>Alpine, host_network]
+  AG -- "/proc, /sys" --> HOST[HA OS host]
+  AG -- "SUPERVISOR_TOKEN" --> SUP[Supervisor API]
+```
+
+### Add-on
+
+- Add-on repository (`checkmk1` on gitlab.thatsallmine.de, publicly reachable), added in HA via
+  *Add-on store -> Repositories*.
+- Image based on `ghcr.io/home-assistant/{arch}-base` (Alpine) with the Alpine `check_mk_agent`
+  (from `checkmk_alpine_agent`), version pinned in the image.
+- Architectures: `amd64`, `aarch64`, `armv7`.
+- No own update mechanism: updates are new add-on versions, installed through Home Assistant.
+- `config.yaml` permissions (as few as possible, verified live):
+  - `host_network: true` - port 6556 on the HA IP, host network counters
+  - `host_pid: true` (to be verified: effect on security rating / protection mode)
+  - `hassio_api: true`, `hassio_role: manager` (or lower, if sufficient)
+  - `map`: `config`, `backup`, `share`, `media` read-only
+
+### Options (add-on configuration UI)
+
+| Option | Default | Meaning |
+|---|---|---|
+| `port` | `6556` | TCP port of the agent |
+| `only_from` | empty (= all) | list of IPs/networks allowed to query the agent |
+| `encryption_secret` | empty (= plain) | optional shared secret; if set, the output is encrypted (Checkmk rule "Encryption" / `agent_encryption` with the same secret) |
+
+`only_from` and the encryption are enforced inside the add-on (listener wrapper), since there is
+no xinetd/systemd socket on HA OS.
+
+## Agent output
+
+### Standard sections (from the machine)
+
+CPU/load, memory, uptime, network interfaces, kernel counters, filesystems (as far as visible
+from the container), temperatures (`/sys/class/thermal`), Raspberry Pi throttling/voltage where
+available.
+
+### Home Assistant sections (Supervisor API)
+
+| Section | Source | Content |
+|---|---|---|
+| `homeassistant_os` | `/os/info`, `/host/info` | OS version, board, data disk usage |
+| `homeassistant_core` | `/core/info`, `/core/stats` | version, CPU/RAM of Core |
+| `homeassistant_supervisor` | `/supervisor/info` | version, health, supported |
+| `homeassistant_addons` | `/addons`, `/addons/<slug>/stats` | state, CPU/RAM per add-on |
+| `homeassistant_updates` | info endpoints | available updates (Core, OS, Supervisor, add-ons) |
+| `homeassistant_backups` | `/backups` | age and size of the newest backup |
+| `homeassistant_resolution` | `/resolution/info` | unhealthy/unsupported reasons, issues |
+
+## MKP
+
+Check plug-ins (`cmk.agent_based.v2`) for the sections above, rulesets for thresholds
+(backup age, add-on state, update handling), graphing for CPU/RAM/disk. Built and tested
+with `build_mkp.sh` on 2.4.0, 2.5.0 and the 3.0.0 daily. Also published on the Checkmk
+Exchange.
+
+## Getting started (for users)
+
+1. Add the repository and install the add-on, optionally set `only_from` and a secret.
+2. Create the host in Checkmk (HA IP), set the same encryption secret if used.
+3. Run service discovery.
+
+The README/DOCS show screenshots of the resulting Checkmk services and link to Checkmk.
+
+## Testing
+
+On the real Home Assistant installation of the author, with care:
+
+- only install/uninstall our own add-on, no changes to other add-ons, Core or OS
+- start with read-only Supervisor calls, minimal permissions
+- before the first install: create a full HA backup
+
+## Open points
+
+- Which filesystems are visible from the add-on; possibly use only `/host/info` for disk usage.
+- Whether `host_pid` is needed at all (uptime/processes) and what it costs in the security rating.
+- Optional Ingress status page (agent status, last query, links to Checkmk).
