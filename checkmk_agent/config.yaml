@@ -1,5 +1,5 @@
 name: Checkmk Agent
-version: "0.1.0-rc2"
+version: "0.1.0-rc3"
 slug: checkmk_agent
 description: Monitor this Home Assistant machine with Checkmk
 url: https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent

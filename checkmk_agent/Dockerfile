@@ -10,10 +10,13 @@ RUN apk add --no-cache bash grep socat curl jq openssl coreutils procps ethtool 
  && sed -i '1s|^#!.*|#!/bin/bash|' /usr/bin/check_mk_agent \
  && grep -q 'if \[ -f /.dockerenv \]; then' /usr/bin/check_mk_agent \
  && sed -i 's|if \[ -f /.dockerenv \]; then|if [ -f /.dockerenv ] \&\& [ -z "${MK_HOST_VIEW}" ]; then|' /usr/bin/check_mk_agent \
+ && grep -q 'excludefs="-x smbfs ' /usr/bin/check_mk_agent \
+ && sed -i 's|excludefs="-x smbfs |excludefs="-x overlay -x smbfs |' /usr/bin/check_mk_agent \
  && awk -v ref="${CMK_AGENT_REF}" '{ print } /conditions defined in the file COPYING/ { \
       print "# MODIFIED by the checkmk_homeassistant_agent project at build time:"; \
       print "# line 1 shebang changed from \"#!/bin/sh\" to \"#!/bin/bash\", and the"; \
-      print "# /.dockerenv check skipped when MK_HOST_VIEW is set (the app reports the host)."; \
+      print "# /.dockerenv check skipped when MK_HOST_VIEW is set (the app reports the host),"; \
+      print "# and overlay added to the df exclusions (the app container root, same disk as /data)."; \
       print "# Everything else is unmodified from upstream Checkmk " ref "." }' \
     /usr/bin/check_mk_agent > /tmp/a && mv /tmp/a /usr/bin/check_mk_agent \
  && chmod 755 /usr/bin/check_mk_agent
