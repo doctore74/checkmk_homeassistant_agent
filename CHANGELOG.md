@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-03
 
 ### Added
 
@@ -8,6 +8,11 @@
   state, address, encryption, allowed clients, the last queries by Checkmk (answered or
   refused), the raw agent output on request, setup steps for Checkmk and links to Checkmk.
   Reachable only through Home Assistant, not from the network; never shows the secret.
+
+### Changed
+
+- MKP `homeassistant_agent`: no functional changes, released with the same version number
+  as the app.
 
 ## [0.1.0] - 2026-12-03
 
