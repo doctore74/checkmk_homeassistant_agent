@@ -7,7 +7,7 @@ Checkmk Linux agent directly on the machine, and an MKP adds Home Assistant spec
 
 ![Services of a Home Assistant host in Checkmk](docs/screenshots/services.png)
 
-**Status:** pre-release (`0.1.0-rc`), tested on a real Home Assistant OS installation.
+**Status:** version 0.1.0, tested on a real Home Assistant OS installation.
 
 ## What you get
 
