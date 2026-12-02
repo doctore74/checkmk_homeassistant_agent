@@ -19,10 +19,20 @@ flowchart LR
   AG -- "SUPERVISOR_TOKEN" --> SUP[Supervisor API]
 ```
 
-### Add-on
+### App (formerly "add-on")
 
-- Add-on repository (`checkmk1` on gitlab.thatsallmine.de, publicly reachable), added in HA via
-  *Add-on store -> Repositories*.
+Since Home Assistant 2026.2 add-ons are called **apps**; docs, UI texts and the repository use
+that term (mentioning "add-on" once for search).
+
+Distribution: Home Assistant 2026.11 has the built-in **Marketplace** (former HACS), but it
+refuses repositories containing HA OS apps - apps are added as an **app repository** under
+*Settings > Apps*. So:
+
+- App repository (`checkmk1` on gitlab.thatsallmine.de, publicly reachable) with
+  `repository.yaml`, added in HA via *Settings > Apps > Repositories*; "Add repository" button
+  (my.home-assistant.io redirect) in the README.
+- No Marketplace entry for the app itself. A later companion integration (e.g. a status card)
+  could go to the Marketplace via `hacs/default` - not part of version 1.
 - Image based on `ghcr.io/home-assistant/{arch}-base` (Alpine) with the Alpine `check_mk_agent`
   (from `checkmk_alpine_agent`), version pinned in the image.
 - Architectures: `amd64`, `aarch64`, `armv7`.
@@ -84,7 +94,7 @@ The MKP must be installable and auto-updatable straight from the `checkmk1` grou
 
 ## Getting started (for users)
 
-1. Add the repository and install the add-on, optionally set `only_from` and a secret.
+1. Add the app repository and install the app, optionally set `only_from` and a secret.
 2. Create the host in Checkmk (HA IP), set the same encryption secret if used.
 3. Run service discovery.
 
