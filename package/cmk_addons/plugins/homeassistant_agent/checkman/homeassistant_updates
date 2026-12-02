@@ -1,0 +1,12 @@
+title: Home Assistant: available updates
+agents: linux
+catalog: app/homeassistant
+license: GPL-2.0-only
+distribution: checkmk_homeassistant_agent
+description:
+ Uses the section homeassistant_supervisor of the "Checkmk Agent" Home Assistant app,
+ which reads the Home Assistant Supervisor API on Home Assistant OS and Supervised
+ installations.
+
+discovery:
+ One service per host.
