@@ -100,7 +100,7 @@ Two rules under **Setup > Services > Service monitoring rules**:
 
 | Component | Version | Date | Result |
 |---|---|---|---|
-| Home Assistant | OS 18.4, Core 2026.11.2, Supervisor 2026.11.0 (amd64) | 2026-12-03 | app 0.2.0-rc2: agent, encryption, `only_from`, Ingress status page (not reachable from the LAN) OK |
+| Home Assistant | OS 18.4, Core 2026.11.2, Supervisor 2026.11.0 (amd64) | 2026-12-03 | app 0.2.0 installed from the app repository (prebuilt image): agent, encryption, `only_from`, Ingress status page (not reachable from the LAN) OK |
 | Checkmk 2.5.0 | Ultimate and Community 2.5.0p22 | 2026-12-02 | MKP build, validation, end-to-end against the real Home Assistant OK |
 | Checkmk 2.4.0 | Cloud 2.4.0p42 | 2026-12-03 | MKP build and validation OK (release pipeline) |
 | Checkmk 3.0.0 | Ultimate 3.0.0-2026.12.02 (daily) | 2026-12-03 | MKP build and validation OK (release pipeline) |
