@@ -68,8 +68,19 @@ available.
 
 Check plug-ins (`cmk.agent_based.v2`) for the sections above, rulesets for thresholds
 (backup age, add-on state, update handling), graphing for CPU/RAM/disk. Built and tested
-with `build_mkp.sh` on 2.4.0, 2.5.0 and the 3.0.0 daily. Also published on the Checkmk
-Exchange.
+with `build_mkp.sh` on 2.4.0, 2.5.0 and the 3.0.0 daily - including the **Community
+Edition**, so only APIs available there are used (no Bakery, no edition-specific features).
+Also published on the Checkmk Exchange.
+
+### Releases (installable from the GitLab group)
+
+The MKP must be installable and auto-updatable straight from the `checkmk1` group releases:
+
+- every GitLab release carries the asset **`<name>-<version>.mkp`** (exact naming, link to the
+  package registry); prepared for an optional signature asset `<name>-<version>.mkp.sig`
+- the release text is the CHANGELOG section of that version (it is shown on install/update)
+- strict semantic versioning (autoupdate policies patch/minor/any), test builds as `X.Y.Z-rcN`
+- the add-on and the MKP share one version number and are released together from one tag
 
 ## Getting started (for users)
 
