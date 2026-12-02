@@ -1,6 +1,15 @@
 ARG BUILD_FROM
 FROM ${BUILD_FROM}
 
+ARG BUILD_ARCH
+ARG BUILD_VERSION
+LABEL io.hass.type="app" \
+      io.hass.name="Checkmk Agent" \
+      io.hass.arch="${BUILD_ARCH}" \
+      io.hass.version="${BUILD_VERSION}" \
+      org.opencontainers.image.source="https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent" \
+      org.opencontainers.image.licenses="GPL-2.0-only"
+
 # Upstream Checkmk Linux agent, pinned; bump together with the tested Checkmk version.
 ARG CMK_AGENT_REF=v2.5.0p22
 

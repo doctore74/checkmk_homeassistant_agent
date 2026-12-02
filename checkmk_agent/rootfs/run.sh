@@ -1,4 +1,5 @@
 #!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
 # Starts the Checkmk agent listener with the app's options.
 set -e
 
