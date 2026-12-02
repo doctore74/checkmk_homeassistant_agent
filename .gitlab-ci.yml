@@ -46,10 +46,11 @@ check_version:
   rules:
   - if: '$CI_COMMIT_TAG'
   script:
-  - v="${CI_COMMIT_TAG#v}"
-  - grep -q "^version: \"$v\"$" checkmk_agent/config.yaml || { echo "config.yaml version != $v"; exit 1; }
-  - grep -q "MKP_VERSION:-$v}" scripts/build_mkp.sh || { echo "build_mkp.sh version != $v"; exit 1; }
-  - grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section $v"; exit 1; }
+  - |
+    v="${CI_COMMIT_TAG#v}"
+    grep -q "^version: \"$v\"$" checkmk_agent/config.yaml || { echo "config.yaml version is not $v"; exit 1; }
+    grep -q "MKP_VERSION:-$v}" scripts/build_mkp.sh || { echo "build_mkp.sh version is not $v"; exit 1; }
+    grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section $v"; exit 1; }
 
 build_app_images:
   stage: build
