@@ -33,6 +33,20 @@ else
     bashio::log.warning "only_from is empty - every client may query the agent."
 fi
 
+# The agent reads the OS from /etc/os-release; in the app that is the container's Alpine.
+# Replace it with the Home Assistant system, so Checkmk shows the right OS (cmk/os_* labels).
+if sup_info=$(curl -sf -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/info); then
+    hassos=$(jq -r '.data.hassos // empty' <<<"$sup_info")
+    if [ -n "$hassos" ]; then
+        printf 'NAME="Home Assistant OS"\nID=haos\nVERSION_ID="%s"\nPRETTY_NAME="Home Assistant OS %s"\n' \
+            "$hassos" "$hassos" > /etc/os-release
+    else
+        sup_os=$(jq -r '.data.operating_system // "Linux"' <<<"$sup_info")
+        printf 'NAME="%s"\nID=linux\nPRETTY_NAME="%s (Home Assistant Supervised)"\n' \
+            "$sup_os" "$sup_os" > /etc/os-release
+    fi
+fi
+
 # Status for the Ingress page (never contains the secret).
 host_ip=$(curl -sf -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/network/info \
     | jq -r '[.data.interfaces[] | select(.primary) | .ipv4.address[]?][0] // empty' | cut -d/ -f1) || host_ip=""

@@ -15,10 +15,16 @@ from typing import Any
 
 from cmk.agent_based.v2 import (
     AgentSection,
+    Attributes,
     CheckPlugin,
     CheckResult,
     DiscoveryResult,
+    HostLabel,
+    HostLabelGenerator,
+    InventoryPlugin,
+    InventoryResult,
     Metric,
+    TableRow,
     render,
     Result,
     Service,
@@ -43,9 +49,27 @@ def parse_homeassistant_supervisor(string_table: StringTable) -> Section:
     return parsed
 
 
+def host_label_homeassistant_supervisor(section: Section) -> HostLabelGenerator:
+    """Host labels, e.g. for rules or views that apply to every Home Assistant machine.
+
+    homeassistant/installation: os | supervised
+    homeassistant/machine:      machine type, e.g. raspberrypi5-64, generic-x86-64, qemux86-64
+    homeassistant/channel:      update channel: stable | beta | dev
+    """
+    info = section.get("info") or {}
+    if not info and not section.get("core/info"):
+        return
+    yield HostLabel("homeassistant/installation", "os" if info.get("hassos") else "supervised")
+    if info.get("machine"):
+        yield HostLabel("homeassistant/machine", str(info["machine"]))
+    if info.get("channel"):
+        yield HostLabel("homeassistant/channel", str(info["channel"]))
+
+
 agent_section_homeassistant_supervisor = AgentSection(
     name="homeassistant_supervisor",
     parse_function=parse_homeassistant_supervisor,
+    host_label_function=host_label_homeassistant_supervisor,
 )
 
 
@@ -304,4 +328,145 @@ check_plugin_homeassistant_app = CheckPlugin(
     service_name="Home Assistant App %s",
     discovery_function=discover_homeassistant_app,
     check_function=check_homeassistant_app,
+)
+
+
+# --- HW/SW inventory ----------------------------------------------------------------
+
+
+def _clean(attrs: Mapping[str, Any]) -> dict[str, str | int | float | bool]:
+    return {k: v for k, v in attrs.items() if v not in (None, "", [], {})}
+
+
+def inventory_homeassistant(section: Section) -> InventoryResult:
+    info = section.get("info") or {}
+    core = section.get("core/info") or {}
+    os_info = section.get("os/info") or {}
+    host = section.get("host/info") or {}
+    supervisor = section.get("supervisor/info") or {}
+    hw = section.get("hardware") or {}
+
+    if info.get("hassos") or os_info.get("version"):
+        yield Attributes(
+            path=["software", "os"],
+            inventory_attributes=_clean(
+                {
+                    "name": "Home Assistant OS",
+                    "version": os_info.get("version") or info.get("hassos"),
+                    "vendor": "Home Assistant",
+                    "type": "Linux",
+                    "kernel_version": host.get("kernel"),
+                    "arch": hw.get("machine") or info.get("arch"),
+                }
+            ),
+        )
+
+    yield Attributes(
+        path=["hardware", "system"],
+        inventory_attributes=_clean(
+            {
+                "manufacturer": hw.get("vendor"),
+                "product": hw.get("dt_model") or hw.get("product"),
+                "model": hw.get("product_version"),
+                "serial": hw.get("serial"),
+                "type": host.get("chassis"),
+            }
+        ),
+    )
+    if hw.get("cpu_model") or hw.get("cpus"):
+        yield Attributes(
+            path=["hardware", "cpu"],
+            inventory_attributes=_clean(
+                {
+                    "model": hw.get("cpu_model"),
+                    "cpus": int(hw["cpus"]) if str(hw.get("cpus", "")).isdigit() else None,
+                    "arch": hw.get("machine"),
+                }
+            ),
+        )
+    if hw.get("bios_vendor") or hw.get("bios_version"):
+        yield Attributes(
+            path=["software", "bios"],
+            inventory_attributes=_clean(
+                {
+                    "vendor": hw.get("bios_vendor"),
+                    "version": hw.get("bios_version"),
+                    "date": hw.get("bios_date"),
+                }
+            ),
+        )
+
+    boot_ts = host.get("boot_timestamp")
+    yield Attributes(
+        path=["software", "applications", "homeassistant"],
+        inventory_attributes=_clean(
+            {
+                "installation": "Home Assistant OS" if info.get("hassos") else "Supervised",
+                "core_version": core.get("version") or info.get("homeassistant"),
+                "core_version_latest": core.get("version_latest"),
+                "supervisor_version": supervisor.get("version") or info.get("supervisor"),
+                "os_version": os_info.get("version") or info.get("hassos"),
+                "os_version_latest": os_info.get("version_latest"),
+                "docker_version": info.get("docker"),
+                "os_agent_version": host.get("agent_version"),
+                "machine": info.get("machine"),
+                "board": os_info.get("board"),
+                "boot_slot": os_info.get("boot"),
+                "data_disk": os_info.get("data_disk"),
+                "disk_total_gb": host.get("disk_total"),
+                "channel": info.get("channel") or supervisor.get("channel"),
+                "hostname": host.get("hostname") or info.get("hostname"),
+                "timezone": info.get("timezone") or host.get("timezone"),
+                "virtualization": host.get("virtualization"),
+                "deployment": host.get("deployment"),
+                "boot_time": int(boot_ts / 1_000_000) if isinstance(boot_ts, (int, float)) else None,
+                "supported": info.get("supported"),
+                "healthy": supervisor.get("healthy"),
+                "auto_update": supervisor.get("auto_update"),
+            }
+        ),
+    )
+
+    for app in (section.get("addons") or {}).get("addons", []):
+        if not app.get("slug"):
+            continue
+        yield TableRow(
+            path=["software", "applications", "homeassistant", "apps"],
+            key_columns={"slug": app["slug"]},
+            inventory_columns=_clean(
+                {
+                    "name": app.get("name"),
+                    "version": app.get("version"),
+                    "version_latest": app.get("version_latest"),
+                    "update_available": app.get("update_available"),
+                    "state": app.get("state"),
+                    "repository": app.get("repository"),
+                    "url": app.get("url"),
+                }
+            ),
+        )
+
+    for backup in (section.get("backups") or {}).get("backups", []):
+        if not backup.get("slug"):
+            continue
+        yield TableRow(
+            path=["software", "applications", "homeassistant", "backups"],
+            key_columns={"slug": backup["slug"]},
+            inventory_columns=_clean(
+                {
+                    "name": backup.get("name"),
+                    "date": _backup_time(backup),
+                    "type": backup.get("type"),
+                    "size": backup.get("size_bytes"),
+                    "protected": backup.get("protected"),
+                    "with_homeassistant": bool((backup.get("content") or {}).get("homeassistant")),
+                }
+            ),
+        )
+
+
+inventory_plugin_homeassistant = InventoryPlugin(
+    name="homeassistant",
+    sections=["homeassistant_supervisor"],
+    inventory_function=inventory_homeassistant,
 )

@@ -23,3 +23,7 @@ last queries by Checkmk, configuration, the raw agent output and the setup steps
 2. If you set `encryption_secret`: add a rule *Setup > Agents > Agent rules > Symmetric
    encryption (Linux, Windows)* for the host with the same secret.
 3. Run the service discovery.
+
+## Trademarks
+
+Checkmk and the Checkmk logo are trademarks of Checkmk GmbH. They are used here only to show what this app works with; this app is a private project and not an official Checkmk GmbH product.

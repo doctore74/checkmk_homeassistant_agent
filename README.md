@@ -26,6 +26,13 @@ From Home Assistant (Supervisor API, with the MKP):
 | Home Assistant Backup | age of the newest backup containing the Home Assistant configuration |
 | Home Assistant App &lt;name&gt; | state, version, CPU and memory of every running app |
 
+HW/SW inventory (service *Check_MK HW/SW Inventory*): Home Assistant OS as operating system,
+hardware (manufacturer, product, CPU, BIOS), a **Home Assistant** node with versions, machine,
+board, boot slot, data disk, update channel and health, plus the tables **Apps** and **Backups**.
+
+Host labels for rules and views: `homeassistant/installation` (`os` or `supervised`),
+`homeassistant/machine` (e.g. `raspberrypi5-64`) and `homeassistant/channel`.
+
 ```mermaid
 flowchart LR
   CMK["Checkmk server<br/>+ MKP homeassistant_agent"] -- "TCP 6556<br/>optionally encrypted" --> APP["Home Assistant app<br/>Checkmk Agent"]
@@ -110,6 +117,10 @@ Two rules under **Setup > Services > Service monitoring rules**:
 GPL-2.0-only, see [LICENSE](LICENSE). The app contains the unmodified Checkmk Linux agent
 except for two marked build-time changes (shell and container detection, see
 `checkmk_agent/Dockerfile`).
+
+## Trademarks
+
+Checkmk and the Checkmk logo are trademarks of Checkmk GmbH. They are used here only to show what this app works with; this project is a private project and not an official Checkmk GmbH product. The Checkmk logo is used only as the icon of the Home Assistant app.
 
 ## Disclaimer
 

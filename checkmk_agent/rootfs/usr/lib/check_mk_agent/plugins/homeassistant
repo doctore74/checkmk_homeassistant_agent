@@ -15,6 +15,21 @@ for ep in info core/info os/info host/info supervisor/info resolution/info backu
     data=$(get "$ep") && [ -n "$data" ] && echo "$ep $data"
 done
 
+# Hardware for the HW/SW inventory: DMI (x86), device tree model (Raspberry Pi & co.), CPU.
+dmi() { [ -r "/sys/class/dmi/id/$1" ] && tr -d '\n' < "/sys/class/dmi/id/$1"; }
+dt_model=""
+[ -r /sys/firmware/devicetree/base/model ] && dt_model=$(tr -d '\0' < /sys/firmware/devicetree/base/model)
+cpu_model=$(sed -n 's/^\(model name\|Model\|Hardware\)[[:space:]]*: //p' /proc/cpuinfo | head -1)
+jq -cn --arg vendor "$(dmi sys_vendor)" --arg product "$(dmi product_name)" \
+    --arg product_version "$(dmi product_version)" --arg serial "$(dmi product_serial 2>/dev/null)" \
+    --arg bios_vendor "$(dmi bios_vendor)" --arg bios_version "$(dmi bios_version)" \
+    --arg bios_date "$(dmi bios_date)" --arg dt_model "$dt_model" --arg cpu_model "$cpu_model" \
+    --arg cpus "$(nproc 2>/dev/null)" --arg machine "$(uname -m)" \
+    '{vendor: $vendor, product: $product, product_version: $product_version, serial: $serial,
+      bios_vendor: $bios_vendor, bios_version: $bios_version, bios_date: $bios_date,
+      dt_model: $dt_model, cpu_model: $cpu_model, cpus: $cpus, machine: $machine}' \
+    | sed 's/^/hardware /'
+
 # Apps ("addons" in the API): list plus stats of every started one.
 # The stats endpoints take 1-2 s each (Docker samples the values), so all of them
 # (core/stats included) are fetched in parallel.
@@ -23,7 +38,7 @@ trap 'rm -rf "$tmp"' EXIT
 stats_eps=(core/stats)
 apps=$(get addons)
 if [ -n "$apps" ]; then
-    echo "addons $(jq -c '{addons: [.addons[] | {slug, name, version, version_latest, update_available, state}]}' <<<"$apps")"
+    echo "addons $(jq -c '{addons: [.addons[] | {slug, name, version, version_latest, update_available, state, repository, url}]}' <<<"$apps")"
     for slug in $(jq -r '.addons[] | select(.state == "started") | .slug' <<<"$apps"); do
         stats_eps+=("addons/${slug}/stats")
     done

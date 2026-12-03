@@ -115,7 +115,7 @@ this machine.</p>
 <p><a href="https://checkmk.com" target="_blank" rel="noopener">checkmk.com</a> &middot;
 <a href="https://checkmk.com/download" target="_blank" rel="noopener">Download</a> &middot;
 <a href="https://docs.checkmk.com" target="_blank" rel="noopener">Documentation</a></p>
-<p class="mut" style="font-size:12px">This app is a private project and not an official Checkmk GmbH product.</p>
+<p class="mut" style="font-size:12px">Checkmk and the Checkmk logo are trademarks of Checkmk GmbH. This app is a private project and not an official Checkmk GmbH product.</p>
 </div>
 </div></body></html>
 EOF
