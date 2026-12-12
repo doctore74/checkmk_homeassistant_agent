@@ -7,7 +7,7 @@ apps, backups and repairs. Optional encryption and an allow-list of clients.
 Use it together with the `homeassistant_agent` MKP in Checkmk, see the
 [project page](https://github.com/doctore74/checkmk_homeassistant_agent).
 
-Maintained by Christian Wirtz ([doc@snowheaven.de](mailto:doc@snowheaven.de)). Bug reports and ideas:
+Maintained by Christian Wirtz ([dev@snowheaven.de](mailto:dev@snowheaven.de)). Bug reports and ideas:
 [GitHub issues](https://github.com/doctore74/checkmk_homeassistant_agent/issues).
 
 ---

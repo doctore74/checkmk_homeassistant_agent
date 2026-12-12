@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (C) 2026 Christian Wirtz <doc@snowheaven.de>
+# Copyright (C) 2026 Christian Wirtz <dev@snowheaven.de>
 # License: GPL-2.0-only, see LICENSE in the repository root.
 #
 # Fetches a specific, patch-pinned Checkmk Docker image. Tries `docker pull` of the

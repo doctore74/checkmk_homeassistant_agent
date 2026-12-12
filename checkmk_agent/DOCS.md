@@ -26,7 +26,7 @@ last queries by Checkmk, configuration, the raw agent output and the setup steps
 
 ## Support
 
-Maintained by Christian Wirtz ([doc@snowheaven.de](mailto:doc@snowheaven.de)). Bug reports and ideas:
+Maintained by Christian Wirtz ([dev@snowheaven.de](mailto:dev@snowheaven.de)). Bug reports and ideas:
 [GitHub issues](https://github.com/doctore74/checkmk_homeassistant_agent/issues).
 
 ## Trademarks

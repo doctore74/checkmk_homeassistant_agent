@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (C) 2026 Christian Wirtz <doc@snowheaven.de>
+# Copyright (C) 2026 Christian Wirtz <dev@snowheaven.de>
 # License: GPL-2.0-only, see LICENSE in the repository root.
 #
 # Builds the homeassistant_agent .mkp inside a throwaway Checkmk site and smoke-tests it.
@@ -49,7 +49,7 @@ path, version, download_url = sys.argv[1:4]
 with open(path, encoding="utf-8") as f:
     info = ast.literal_eval(f.read())
 info["title"] = "Home Assistant Agent"
-info["author"] = "Christian Wirtz <doc@snowheaven.de>"
+info["author"] = "Christian Wirtz <dev@snowheaven.de>"
 # Markdown; joined with chr(10) since backslash escapes don't survive the nested heredocs.
 info["description"] = chr(10).join([
     "Monitors **Home Assistant** machines (Home Assistant OS and Supervised) together with "

@@ -5,7 +5,7 @@
 ### Changed
 
 - The app's info and documentation pages in Home Assistant name the maintainer and link to the
-  GitHub issues.
+  GitHub issues (contact: dev@snowheaven.de).
 
 ## [0.3.1] - 2026-12-12
 
