@@ -1,11 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.2] - 2026-12-12
 
 ### Changed
 
 - The app's info and documentation pages in Home Assistant name the maintainer and link to the
   GitHub issues (contact: dev@snowheaven.de).
+- The Home Assistant update dialog shows the changelog.
+- Project contact address dev@snowheaven.de, also as author of the MKP.
 
 ## [0.3.1] - 2026-12-12
 
