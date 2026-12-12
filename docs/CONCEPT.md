@@ -28,7 +28,7 @@ Distribution: Home Assistant 2026.11 has the built-in **Marketplace** (former HA
 refuses repositories containing HA OS apps - apps are added as an **app repository** under
 *Settings > Apps*. So:
 
-- App repository (`checkmk1` on gitlab.thatsallmine.de, publicly reachable) with
+- App repository (GitHub `doctore74/checkmk_homeassistant_agent`, mirrored to `checkmk1` on gitlab.thatsallmine.de) with
   `repository.yaml`, added in HA via *Settings > Apps > Repositories*; "Add repository" button
   (my.home-assistant.io redirect) in the README.
 - No Marketplace entry for the app itself. A later companion integration (e.g. a status card)

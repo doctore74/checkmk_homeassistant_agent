@@ -1,0 +1,31 @@
+# GitHub is the primary repository. Every push (branches and tags) is mirrored to
+# gitlab.thatsallmine.de, where the CI builds the app images, the MKP and the release.
+name: Mirror to GitLab
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  delete:
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-to-gitlab
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.repository == 'doctore74/checkmk_homeassistant_agent'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push branches and tags
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent.git"
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          git remote set-head origin --delete || true
+          git push --prune gitlab '+refs/remotes/origin/*:refs/heads/*' '+refs/tags/*:refs/tags/*'

@@ -15,7 +15,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SITE="mkpbuild"
 PACKAGE_NAME="homeassistant_agent"
 MKP_VERSION="${MKP_VERSION:-0.3.0}"
-MKP_DOWNLOAD_URL="${MKP_DOWNLOAD_URL:-https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent}"
+MKP_DOWNLOAD_URL="${MKP_DOWNLOAD_URL:-https://github.com/doctore74/checkmk_homeassistant_agent}"
 
 image_tag="${1:?Usage: $0 <checkmk-image-tag>}"
 echo "Using Docker context: ${DOCKER_CONTEXT:-$(docker context show)}" >&2

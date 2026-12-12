@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- GitHub (`doctore74/checkmk_homeassistant_agent`) is now the primary project: issues, pull
+  requests and releases live there. gitlab.thatsallmine.de is a mirror that builds the app
+  images and the MKP. The old repository URL in Home Assistant keeps working.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added
