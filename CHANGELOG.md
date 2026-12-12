@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The app's info and documentation pages in Home Assistant name the maintainer and link to the
+  GitHub issues.
+
 ## [0.3.1] - 2026-12-12
 
 ### Changed

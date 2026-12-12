@@ -24,6 +24,11 @@ last queries by Checkmk, configuration, the raw agent output and the setup steps
    encryption (Linux, Windows)* for the host with the same secret.
 3. Run the service discovery.
 
+## Support
+
+Maintained by Christian Wirtz ([doc@snowheaven.de](mailto:doc@snowheaven.de)). Bug reports and ideas:
+[GitHub issues](https://github.com/doctore74/checkmk_homeassistant_agent/issues).
+
 ## Trademarks
 
 Checkmk and the Checkmk logo are trademarks of Checkmk GmbH. They are used here only to show what this app works with; this app is a private project and not an official Checkmk GmbH product.
