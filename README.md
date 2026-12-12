@@ -7,7 +7,7 @@ Checkmk Linux agent directly on the machine, and an MKP adds Home Assistant spec
 
 ![Services of a Home Assistant host in Checkmk](docs/screenshots/services.png)
 
-**Status:** version 0.3.0, tested on a real Home Assistant OS installation.
+**Status:** version 0.3.1, tested on a real Home Assistant OS installation.
 
 ## What you get
 
@@ -110,9 +110,9 @@ Two rules under **Setup > Services > Service monitoring rules**:
 | Component | Version | Date | Result |
 |---|---|---|---|
 | Home Assistant | OS 18.4, Core 2026.11.2, Supervisor 2026.11.0 (amd64) | 2026-12-03 | app 0.3.0-rc3: agent, encryption, `only_from`, status page, HW/SW inventory and host labels OK |
-| Checkmk 2.5.0 | Ultimate and Community 2.5.0p22 | 2026-12-03 | MKP build, validation, end-to-end against the real Home Assistant incl. inventory OK |
-| Checkmk 2.4.0 | Cloud 2.4.0p42 | 2026-12-03 | MKP build and validation OK (release pipeline) |
-| Checkmk 3.0.0 | Ultimate 3.0.0-2026.12.02 (daily) | 2026-12-03 | MKP build and validation OK (release pipeline) |
+| Checkmk 2.5.0 | Ultimate and Community 2.5.0p23 | 2026-12-12 | MKP build, validation and smoke test OK (0.3.1 release pipeline); end-to-end against the real Home Assistant on 2.5.0p22 (2026-12-03) |
+| Checkmk 2.4.0 | Cloud 2.4.0p43 | 2026-12-12 | MKP build and validation OK (release pipeline) |
+| Checkmk 3.0.0 | Ultimate 3.0.0-beta.1.daily.20261212 | 2026-12-12 | MKP build and validation OK (release pipeline) |
 
 ## Feedback and issues
 
