@@ -3,7 +3,7 @@
 Monitor your **Home Assistant** machine with **Checkmk**: a Home Assistant app runs the
 Checkmk Linux agent directly on the machine, and an MKP adds Home Assistant specific checks.
 
-[![Add repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgitlab.thatsallmine.de%2Fcheckmk1%2Fcheckmk_homeassistant_agent)
+[![Add repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fdoctore74%2Fcheckmk_homeassistant_agent)
 
 ![Services of a Home Assistant host in Checkmk](docs/screenshots/services.png)
 
@@ -50,7 +50,9 @@ flowchart LR
 ### 1. The app in Home Assistant
 
 1. Click the button above, or go to **Settings > Apps > App store > ⋮ > Repositories** and add
-   `https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent`.
+   `https://github.com/doctore74/checkmk_homeassistant_agent`.
+   (The former URL `https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent` is a
+   mirror of the same repository and keeps working.)
 2. Install **Checkmk Agent** and set the options:
 
    | Option | Default | Meaning |
@@ -65,7 +67,7 @@ flowchart LR
 ### 2. The MKP in Checkmk
 
 Download `homeassistant_agent-<version>.mkp` from the
-[releases](https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent/-/releases) and
+[releases](https://github.com/doctore74/checkmk_homeassistant_agent/releases) and
 install it under **Setup > Extension packages** (or `mkp add` + `mkp enable` as site user).
 
 ### 3. The host in Checkmk
@@ -111,6 +113,13 @@ Two rules under **Setup > Services > Service monitoring rules**:
 | Checkmk 2.5.0 | Ultimate and Community 2.5.0p22 | 2026-12-03 | MKP build, validation, end-to-end against the real Home Assistant incl. inventory OK |
 | Checkmk 2.4.0 | Cloud 2.4.0p42 | 2026-12-03 | MKP build and validation OK (release pipeline) |
 | Checkmk 3.0.0 | Ultimate 3.0.0-2026.12.02 (daily) | 2026-12-03 | MKP build and validation OK (release pipeline) |
+
+## Feedback and issues
+
+Bug reports, ideas and pull requests are welcome on
+[GitHub](https://github.com/doctore74/checkmk_homeassistant_agent/issues). Questions and
+discussion: the
+[Home Assistant Community thread](https://community.home-assistant.io/t/checkmk-agent-app-monitor-your-home-assistant-machine-with-checkmk/1038527).
 
 ## License
 

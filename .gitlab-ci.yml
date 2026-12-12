@@ -161,3 +161,17 @@ release:
       - name: "$PACKAGE_NAME-$MKP_VERSION.mkp"
         url: "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$MKP_VERSION/$PACKAGE_NAME-$MKP_VERSION.mkp"
         link_type: package
+
+# GitHub is the primary project: publish the same release there, with the MKP attached.
+# Needs the masked, protected CI variable GITHUB_TOKEN (fine-grained token, contents: write).
+github_release:
+  stage: release
+  image: python:3.13-alpine
+  rules:
+  - if: '$CI_COMMIT_TAG'
+  needs:
+  - job: release
+  - job: build_mkp
+    artifacts: true
+  script:
+  - python3 scripts/github_release.py "$CI_COMMIT_TAG" "dist/$PACKAGE_NAME-$MKP_VERSION.mkp"

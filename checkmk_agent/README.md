@@ -5,7 +5,7 @@ disk, network) and reports Home Assistant data from the Supervisor - versions an
 apps, backups and repairs. Optional encryption and an allow-list of clients.
 
 Use it together with the `homeassistant_agent` MKP in Checkmk, see the
-[project page](https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent).
+[project page](https://github.com/doctore74/checkmk_homeassistant_agent).
 
 ---
 

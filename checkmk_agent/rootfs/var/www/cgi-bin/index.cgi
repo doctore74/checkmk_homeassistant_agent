@@ -100,7 +100,7 @@ $(if [ -n "$rows" ]; then echo "<table><tr><th>Time</th><th>Client</th><th>Resul
 
 <div class="card"><h2>Add this machine to Checkmk</h2><ol>
 <li>Install the extension package <b>homeassistant_agent</b> in Checkmk
- (<a href="https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent/-/releases" target="_blank" rel="noopener">download</a>)
+ (<a href="https://github.com/doctore74/checkmk_homeassistant_agent/releases" target="_blank" rel="noopener">download</a>)
  &ndash; it adds the Home Assistant services: versions, updates, repairs, backup and apps.</li>
 <li>Create a host with the IP address <code>$(printf '%s' "$host" | esc)</code>.</li>
 $(if [ "$ENCRYPTED" = "yes" ]; then echo '<li>Add the rule <i>Setup &gt; Agents &gt; Agent access rules &gt; Symmetric encryption (Linux, Solaris, Windows)</i> for this host with the same secret as in the app configuration.</li>'; fi)

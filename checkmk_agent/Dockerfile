@@ -7,7 +7,7 @@ LABEL io.hass.type="app" \
       io.hass.name="Checkmk Agent" \
       io.hass.arch="${BUILD_ARCH}" \
       io.hass.version="${BUILD_VERSION}" \
-      org.opencontainers.image.source="https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent" \
+      org.opencontainers.image.source="https://github.com/doctore74/checkmk_homeassistant_agent" \
       org.opencontainers.image.licenses="GPL-2.0-only"
 
 # Upstream Checkmk Linux agent, pinned; bump together with the tested Checkmk version.

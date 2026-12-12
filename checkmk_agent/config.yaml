@@ -2,7 +2,7 @@ name: Checkmk Agent
 version: "0.3.0"
 slug: checkmk_agent
 description: Monitor this Home Assistant machine with Checkmk
-url: https://gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent
+url: https://github.com/doctore74/checkmk_homeassistant_agent
 image: registry.thatsallmine.de/checkmk1/checkmk_homeassistant_agent/{arch}-checkmk-agent
 arch:
   - amd64
