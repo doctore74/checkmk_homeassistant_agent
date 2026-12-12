@@ -13,9 +13,9 @@ stages:
 
 variables:
   SECRET_DETECTION_ENABLED: 'true'
-  CHECKMK_VERSION: "2.5.0p22"
+  CHECKMK_VERSION: "2.5.0p23"
   CHECKMK_EDITION: "ultimate"
-  CHECKMK_VERSION_24: "2.4.0p42"
+  CHECKMK_VERSION_24: "2.4.0p43"
   CHECKMK_EDITION_24: "cloud"
   PACKAGE_NAME: "homeassistant_agent"
   APP_IMAGE: "$CI_REGISTRY_IMAGE/{arch}-checkmk-agent"
@@ -128,8 +128,9 @@ test_mkp_3.0:
   allow_failure: true
   script:
   - |
-    version="$(curl -s "https://hub.docker.com/v2/repositories/checkmk/check-mk-ultimate/tags?page_size=100&name=3.0.0-20" \
-      | python3 -c 'import sys, json; print(max(t["name"] for t in json.load(sys.stdin)["results"]))')"
+    # dailies are tagged 3.0.0-YYYY.MM.DD or 3.0.0-beta.N.daily.YYYYMMDD: take the newest pushed one
+    version="$(curl -s "https://hub.docker.com/v2/repositories/checkmk/check-mk-ultimate/tags?page_size=100&name=3.0.0-" \
+      | python3 -c 'import sys, json, re; r = [t for t in json.load(sys.stdin)["results"] if re.search(r"daily|^3\.0\.0-20", t["name"])]; print(max(r, key=lambda t: t["last_updated"])["name"])')"
     echo "Newest 3.0.0 daily: $version"
   - image="$(./scripts/pull_checkmk_image.sh "$version" ultimate)"
   - ./scripts/build_mkp.sh "$image"
