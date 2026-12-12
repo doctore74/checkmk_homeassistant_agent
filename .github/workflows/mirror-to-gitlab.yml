@@ -27,5 +27,9 @@ jobs:
         run: |
           git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.thatsallmine.de/checkmk1/checkmk_homeassistant_agent.git"
           git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          # actions/checkout turns an annotated tag into a lightweight one: fetch the real tags
+          git fetch --force origin '+refs/tags/*:refs/tags/*'
           git remote set-head origin --delete || true
-          git push --prune gitlab '+refs/remotes/origin/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          git push --prune gitlab '+refs/remotes/origin/*:refs/heads/*'
+          # tags are never overwritten (release tags are protected on GitLab)
+          git push gitlab 'refs/tags/*:refs/tags/*'
