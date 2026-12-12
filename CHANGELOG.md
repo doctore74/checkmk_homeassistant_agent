@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.1] - 2026-12-12
 
 ### Changed
 
@@ -8,6 +8,7 @@
   requests and releases live there. gitlab.thatsallmine.de is a mirror that builds the app
   images and the MKP. The old repository URL in Home Assistant keeps working.
 - The app repository shows the maintainer's e-mail address in Home Assistant.
+- CI tests against Checkmk 2.5.0p23 and 2.4.0p43 and finds the 3.0 dailies under their new tag names.
 
 ## [0.3.0] - 2026-12-03
 
