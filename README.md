@@ -7,7 +7,7 @@ Checkmk Linux agent directly on the machine, and an MKP adds Home Assistant spec
 
 ![Services of a Home Assistant host in Checkmk](docs/screenshots/services.png)
 
-**Status:** version 0.3.2, tested on a real Home Assistant OS installation.
+**Status:** version 0.4.0, tested on a real Home Assistant OS installation.
 
 ## What you get
 
@@ -113,10 +113,10 @@ Two rules under **Setup > Services > Service monitoring rules**:
 
 | Component | Version | Date | Result |
 |---|---|---|---|
-| Home Assistant | OS 18.4, Core 2026.11.2, Supervisor 2026.11.0 (amd64) | 2026-12-03 | app 0.3.0-rc3: agent, encryption, `only_from`, status page, HW/SW inventory and host labels OK |
-| Checkmk 2.5.0 | Ultimate and Community 2.5.0p23 | 2026-12-12 | MKP build, validation and smoke test OK (0.3.2 release pipeline); end-to-end against the real Home Assistant on 2.5.0p22 (2026-12-03) |
-| Checkmk 2.4.0 | Cloud 2.4.0p43 | 2026-12-12 | MKP build and validation OK (release pipeline) |
-| Checkmk 3.0.0 | Ultimate 3.0.0-beta.1.daily.20261212 | 2026-12-12 | MKP build and validation OK (release pipeline) |
+| Home Assistant | OS 18.4, Core 2026.12.2, Supervisor 2026.12.2 (amd64) | 2026-12-13 | app 0.4.0: agent, encryption, `only_from`, Core API data (integrations, entities, backup settings incl. backups on a NAS) OK; status page, inventory and host labels OK since 0.3.0 |
+| Checkmk 2.5.0 | Ultimate and Community 2.5.0p23 | 2026-12-13 | MKP build, validation and smoke test OK (0.4.0 release pipeline), rule forms checked in the GUI; checks run against the real agent output of app 0.4.0 |
+| Checkmk 2.4.0 | Cloud 2.4.0p43 | 2026-12-13 | MKP build and validation OK (release pipeline) |
+| Checkmk 3.0.0 | Ultimate 3.0.0-beta.1.daily.20261212 | 2026-12-13 | MKP build and validation OK (release pipeline) |
 
 ## Feedback and issues
 
