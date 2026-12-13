@@ -1,0 +1,16 @@
+title: Home Assistant: integrations that did not load
+agents: linux
+catalog: app/homeassistant
+license: GPL-2.0-only
+distribution: checkmk_homeassistant_agent
+description:
+ Uses the section homeassistant_supervisor of the "Checkmk Agent" Home Assistant app
+ (version 0.4.0 or newer), which reads the config entries from the Home Assistant Core API.
+
+ Lists every integration that Home Assistant could not load, with its domain, state and
+ reason. Default states: setup_error and migration_error CRIT, setup_retry (device or
+ service not reachable) and failed_unload WARN. Disabled integrations are not counted.
+ States and integrations to ignore can be set with the rule "Home Assistant integrations".
+
+discovery:
+ One service per host.

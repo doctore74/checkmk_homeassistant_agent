@@ -2,7 +2,12 @@
 
 Runs the Checkmk Linux agent on this Home Assistant machine (Home Assistant OS or Supervised),
 so Checkmk can monitor it: CPU, memory, disks, network, kernel - plus Home Assistant data from
-the Supervisor (versions and updates, apps, backups, repairs).
+the Supervisor (versions and updates, apps, backups, repairs) and from Home Assistant Core
+(integrations that did not load, unavailable entities, automatic backups on a NAS or in the
+cloud).
+
+The app reads the Supervisor and Core APIs only; it changes nothing. The backup password is
+never sent to Checkmk.
 
 ## Options
 
@@ -22,7 +27,8 @@ last queries by Checkmk, configuration, the raw agent output and the setup steps
 1. Create a host with the IP of your Home Assistant machine.
 2. If you set `encryption_secret`: add a rule *Setup > Agents > Agent rules > Symmetric
    encryption (Linux, Windows)* for the host with the same secret.
-3. Run the service discovery.
+3. Run the service discovery. After an update from an older version, run it again to get the
+   new services *Home Assistant Integrations* and *Home Assistant Entities*.
 
 ## Support
 

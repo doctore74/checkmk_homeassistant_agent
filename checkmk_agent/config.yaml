@@ -1,5 +1,5 @@
 name: Checkmk Agent
-version: "0.3.2"
+version: "0.4.0"
 slug: checkmk_agent
 description: Monitor this Home Assistant machine with Checkmk
 url: https://github.com/doctore74/checkmk_homeassistant_agent
@@ -13,6 +13,7 @@ boot: auto
 host_network: true
 hassio_api: true
 hassio_role: manager
+homeassistant_api: true
 ingress: true
 ingress_port: 8099
 panel_icon: mdi:heart-pulse

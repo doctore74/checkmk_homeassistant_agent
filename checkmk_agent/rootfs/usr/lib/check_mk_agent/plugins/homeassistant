@@ -15,6 +15,49 @@ for ep in info core/info os/info host/info supervisor/info resolution/info backu
     data=$(get "$ep") && [ -n "$data" ] && echo "$ep $data"
 done
 
+# --- Home Assistant Core (needs homeassistant_api: true) ------------------------------
+# Reachability and response time of the Core API.
+core_api=$(curl -s -o /dev/null --max-time 10 -w '%{http_code} %{time_total}' \
+    -H "Authorization: Bearer ${TOKEN}" http://supervisor/core/api/ 2>/dev/null)
+read -r code secs <<<"${core_api:-000 0}"
+jq -cn --argjson status "${code:-0}" --arg secs "${secs:-0}" \
+    '{status: $status, time_ms: (($secs | tonumber) * 1000 | round)}' | sed 's|^|core/api |'
+
+if [ "$code" = 200 ]; then
+    core() {
+        curl -sf --max-time 15 -H "Authorization: Bearer ${TOKEN}" "http://supervisor/core/api/$1"
+    }
+    # Integrations (config entries) that did not load.
+    core config/config_entries/entry \
+        | jq -c '{total: length,
+                  states: (group_by(.state) | map({key: .[0].state, value: length}) | from_entries),
+                  problems: [.[] | select(.state != "loaded" and .state != "not_loaded")
+                             | {domain, title, state, reason}]}' 2>/dev/null \
+        | sed 's|^|core/config_entries |'
+    # Entity states: totals and the unavailable ones per domain.
+    core states | jq -c '{
+            total: length,
+            unavailable: (map(select(.state == "unavailable")) | length),
+            unknown: (map(select(.state == "unknown")) | length),
+            unavailable_by_domain: (map(select(.state == "unavailable") | .entity_id | split(".")[0])
+                | group_by(.) | map({key: .[0], value: length}) | from_entries)
+        }' 2>/dev/null | sed 's|^|core/entities |'
+    # Backup settings of the backup integration (also backups on a NAS or in the cloud),
+    # via the websocket API. The backup password is never written out.
+    if command -v websocat >/dev/null; then
+        # 4 messages come back: auth_required, auth_ok and the two results.
+        printf '%s\n' "{\"type\":\"auth\",\"access_token\":\"${TOKEN}\"}" \
+            '{"id":1,"type":"backup/config/info"}' '{"id":2,"type":"backup/agents/info"}' \
+            | timeout 15 websocat -t -n --max-messages-rev 4 -B 4194304 \
+                ws://supervisor/core/websocket 2>/dev/null \
+            | jq -c 'select(.type == "result")' \
+            | jq -cs 'map({(.id | tostring): .result}) | add // {}
+                | {config: (."1".config // null | if . then del(.create_backup.password) else . end),
+                   agents: (."2".agents // [])}' 2>/dev/null \
+            | sed 's|^|core/backup_config |'
+    fi
+fi
+
 # Hardware for the HW/SW inventory: DMI (x86), device tree model (Raspberry Pi & co.), CPU.
 dmi() { [ -r "/sys/class/dmi/id/$1" ] && tr -d '\n' < "/sys/class/dmi/id/$1"; }
 dt_model=""

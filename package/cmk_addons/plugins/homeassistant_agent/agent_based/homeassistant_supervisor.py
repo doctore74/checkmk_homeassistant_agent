@@ -108,6 +108,18 @@ def check_homeassistant(section: Section) -> CheckResult:
     if info.get("machine"):
         yield Result(state=State.OK, notice=f"Machine: {info['machine']}")
 
+    api = section.get("core/api")
+    if api is not None:
+        if api.get("status") == 200:
+            seconds = float(api.get("time_ms") or 0) / 1000
+            yield Result(state=State.OK, notice=f"Core API: {render.timespan(seconds)}")
+            yield Metric("homeassistant_api_response_time", seconds)
+        else:
+            yield Result(
+                state=State.CRIT,
+                summary=f"Core API not reachable (HTTP {api.get('status') or 'no answer'})",
+            )
+
     stats = section.get("core/stats")
     if stats:
         if (cpu := stats.get("cpu_percent")) is not None:
@@ -236,39 +248,106 @@ def _backup_time(backup: Mapping[str, Any]) -> float | None:
         return None
 
 
+def _parse_time(value: Any) -> float | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _backup_config(section: Section) -> Mapping[str, Any]:
+    return (section.get("core/backup_config") or {}).get("config") or {}
+
+
+def _backup_agent_names(section: Section, agent_ids: list[str]) -> list[str]:
+    names = {
+        a.get("agent_id"): a.get("name")
+        for a in (section.get("core/backup_config") or {}).get("agents") or []
+    }
+    return [str(names.get(i) or i) for i in agent_ids]
+
+
 def discover_homeassistant_backup(section: Section) -> DiscoveryResult:
-    if "backups" in section:
+    if "backups" in section or "core/backup_config" in section:
         yield Service()
 
 
 def check_homeassistant_backup(params: Mapping[str, Any], section: Section) -> CheckResult:
     backups = (section.get("backups") or {}).get("backups") or []
-    # A backup counts if it contains the Home Assistant configuration (full backups and
-    # the automatic backups of the Home Assistant backup integration both do).
-    usable = [
-        (ts, b)
+    # Backups the Supervisor knows (stored on this machine) count if they contain the Home
+    # Assistant configuration: full backups and the automatic backups of Home Assistant.
+    candidates = [
+        (ts, f"{b.get('name')} ({b.get('type')})", b.get("size_bytes"))
         for b in backups
         if (b.get("type") == "full" or (b.get("content") or {}).get("homeassistant"))
         and (ts := _backup_time(b)) is not None
     ]
-    if not usable:
+    # Automatic backups of the backup integration, also those stored only on a NAS or in
+    # the cloud, which the Supervisor does not list.
+    cfg = _backup_config(section)
+    targets = _backup_agent_names(section, list((cfg.get("create_backup") or {}).get("agent_ids") or []))
+    if (auto_ts := _parse_time(cfg.get("last_completed_automatic_backup"))) is not None:
+        candidates.append(
+            (
+                auto_ts,
+                "automatic backup" + (f" to {', '.join(targets)}" if targets else ""),
+                cfg.get("last_completed_automatic_backup_size"),
+            )
+        )
+
+    if not candidates:
         yield Result(
             state=State(params["state_no_backup"]),
             summary="No backup containing the Home Assistant configuration found",
         )
-        return
-    ts, newest = max(usable, key=lambda x: x[0])
-    yield from check_levels(
-        max(time.time() - ts, 0.0),
-        levels_upper=params["age"],
-        metric_name="homeassistant_backup_age",
-        render_func=render.timespan,
-        label="Newest backup",
-    )
-    yield Result(state=State.OK, summary=f"{newest.get('name')} ({newest.get('type')})")
-    if (size := newest.get("size_bytes")) is not None:
-        yield Result(state=State.OK, notice=f"Size: {render.bytes(float(size))}")
-    yield Result(state=State.OK, notice=f"Backups total: {len(backups)}")
+    else:
+        ts, label, size = max(candidates, key=lambda x: x[0])
+        yield from check_levels(
+            max(time.time() - ts, 0.0),
+            levels_upper=params["age"],
+            metric_name="homeassistant_backup_age",
+            render_func=render.timespan,
+            label="Newest backup",
+        )
+        yield Result(state=State.OK, summary=label)
+        if size is not None:
+            yield Result(state=State.OK, notice=f"Size: {render.bytes(float(size))}")
+
+    if cfg:
+        attempted = _parse_time(cfg.get("last_attempted_automatic_backup"))
+        if attempted is not None and (auto_ts is None or attempted > auto_ts + 300):
+            yield Result(
+                state=State(params.get("state_failed_attempt", 1)),
+                summary="Last automatic backup attempt failed "
+                f"({render.datetime(attempted)})",
+            )
+        schedule = cfg.get("schedule") or {}
+        recurrence = schedule.get("recurrence") or "never"
+        if not cfg.get("automatic_backups_configured") or recurrence == "never":
+            yield Result(
+                state=State(params.get("state_no_schedule", 0)),
+                summary="No automatic backups scheduled",
+            )
+        else:
+            text = f"Automatic backups: {recurrence}"
+            if recurrence == "custom_days" and schedule.get("days"):
+                text += f" ({', '.join(schedule['days'])})"
+            if targets:
+                text += f", to {', '.join(targets)}"
+            yield Result(state=State.OK, notice=text)
+            if (nxt := _parse_time(cfg.get("next_automatic_backup"))) is not None:
+                yield Result(state=State.OK, notice=f"Next automatic backup: {render.datetime(nxt)}")
+        retention = cfg.get("retention") or {}
+        if retention.get("copies") or retention.get("days"):
+            keep = (
+                f"{retention['copies']} copies"
+                if retention.get("copies")
+                else f"{retention['days']} days"
+            )
+            yield Result(state=State.OK, notice=f"Retention: {keep}")
+    yield Result(state=State.OK, notice=f"Backups on this machine: {len(backups)}")
 
 
 check_plugin_homeassistant_backup = CheckPlugin(
@@ -280,8 +359,130 @@ check_plugin_homeassistant_backup = CheckPlugin(
     check_default_parameters={
         "age": ("fixed", (2 * 86400.0, 7 * 86400.0)),
         "state_no_backup": 1,
+        "state_failed_attempt": 1,
+        "state_no_schedule": 0,
     },
     check_ruleset_name="homeassistant_backup",
+)
+
+
+# --- Integrations (config entries) ---------------------------------------------------
+
+_INTEGRATION_STATE_PARAMS = {
+    "setup_error": "state_setup_error",
+    "setup_retry": "state_setup_retry",
+    "migration_error": "state_migration_error",
+    "failed_unload": "state_failed_unload",
+}
+
+
+def discover_homeassistant_integrations(section: Section) -> DiscoveryResult:
+    if "core/config_entries" in section:
+        yield Service()
+
+
+def check_homeassistant_integrations(params: Mapping[str, Any], section: Section) -> CheckResult:
+    data = section.get("core/config_entries") or {}
+    ignored = {d.strip().lower() for d in params.get("ignore_domains", []) if d.strip()}
+    problems = [
+        p for p in data.get("problems") or [] if str(p.get("domain", "")).lower() not in ignored
+    ]
+    states = data.get("states") or {}
+    yield Metric("homeassistant_integrations_failed", len(problems))
+    if not problems:
+        yield Result(
+            state=State.OK,
+            summary=f"{data.get('total', 0)} integrations, all loaded "
+            f"({states.get('loaded', 0)} active, {states.get('not_loaded', 0)} disabled or not set up)",
+        )
+    else:
+        worst = State.worst(
+            *(
+                State(params.get(_INTEGRATION_STATE_PARAMS.get(str(p.get("state")), ""), 1))
+                for p in problems
+            )
+        )
+        yield Result(
+            state=worst,
+            summary=f"{len(problems)} of {data.get('total', 0)} integrations not loaded: "
+            + ", ".join(f"{p.get('title')} ({p.get('domain')}, {p.get('state')})" for p in problems),
+            details="\n".join(
+                f"{p.get('title')} ({p.get('domain')}): {p.get('state')}"
+                + (f" - {p['reason']}" if p.get("reason") else "")
+                for p in problems
+            ),
+        )
+    if ignored:
+        yield Result(state=State.OK, notice=f"Ignored integrations: {', '.join(sorted(ignored))}")
+
+
+check_plugin_homeassistant_integrations = CheckPlugin(
+    name="homeassistant_integrations",
+    sections=["homeassistant_supervisor"],
+    service_name="Home Assistant Integrations",
+    discovery_function=discover_homeassistant_integrations,
+    check_function=check_homeassistant_integrations,
+    check_default_parameters={
+        "state_setup_error": 2,
+        "state_setup_retry": 1,
+        "state_migration_error": 2,
+        "state_failed_unload": 1,
+        "ignore_domains": [],
+    },
+    check_ruleset_name="homeassistant_integrations",
+)
+
+
+# --- Entities ----------------------------------------------------------------------
+
+
+def discover_homeassistant_entities(section: Section) -> DiscoveryResult:
+    if "core/entities" in section:
+        yield Service()
+
+
+def check_homeassistant_entities(params: Mapping[str, Any], section: Section) -> CheckResult:
+    data = section.get("core/entities") or {}
+    total = int(data.get("total") or 0)
+    unavailable = int(data.get("unavailable") or 0)
+    yield Result(state=State.OK, summary=f"Entities: {total}")
+    yield Metric("homeassistant_entities_total", total)
+    yield from check_levels(
+        unavailable,
+        levels_upper=params.get("unavailable", ("no_levels", None)),
+        metric_name="homeassistant_entities_unavailable",
+        render_func=lambda v: str(int(v)),
+        label="Unavailable",
+    )
+    if total:
+        yield from check_levels(
+            unavailable * 100.0 / total,
+            levels_upper=params.get("unavailable_percent", ("no_levels", None)),
+            render_func=render.percent,
+            label="Unavailable share",
+        )
+    yield Result(state=State.OK, notice=f"Unknown state: {int(data.get('unknown') or 0)}")
+    yield Metric("homeassistant_entities_unknown", int(data.get("unknown") or 0))
+    by_domain = data.get("unavailable_by_domain") or {}
+    if by_domain:
+        yield Result(
+            state=State.OK,
+            notice="Unavailable by domain: "
+            + ", ".join(f"{d} {n}" for d, n in sorted(by_domain.items(), key=lambda x: -x[1])),
+        )
+
+
+check_plugin_homeassistant_entities = CheckPlugin(
+    name="homeassistant_entities",
+    sections=["homeassistant_supervisor"],
+    service_name="Home Assistant Entities",
+    discovery_function=discover_homeassistant_entities,
+    check_function=check_homeassistant_entities,
+    check_default_parameters={
+        "unavailable": ("no_levels", None),
+        "unavailable_percent": ("no_levels", None),
+    },
+    check_ruleset_name="homeassistant_entities",
 )
 
 
@@ -336,6 +537,28 @@ check_plugin_homeassistant_app = CheckPlugin(
 
 def _clean(attrs: Mapping[str, Any]) -> dict[str, str | int | float | bool]:
     return {k: v for k, v in attrs.items() if v not in (None, "", [], {})}
+
+
+def _backup_inventory(section: Section) -> dict[str, Any]:
+    cfg = _backup_config(section)
+    if not cfg:
+        return {}
+    schedule = cfg.get("schedule") or {}
+    retention = cfg.get("retention") or {}
+    agent_ids = list((cfg.get("create_backup") or {}).get("agent_ids") or [])
+    return {
+        "backup_schedule": (schedule.get("recurrence") or "never")
+        if cfg.get("automatic_backups_configured")
+        else "not configured",
+        "backup_targets": ", ".join(_backup_agent_names(section, agent_ids)) or None,
+        "backup_retention": (
+            f"{retention['copies']} copies"
+            if retention.get("copies")
+            else f"{retention['days']} days" if retention.get("days") else None
+        ),
+        "backup_last_automatic": _parse_time(cfg.get("last_completed_automatic_backup")),
+        "backup_next_automatic": _parse_time(cfg.get("next_automatic_backup")),
+    }
 
 
 def inventory_homeassistant(section: Section) -> InventoryResult:
@@ -423,6 +646,7 @@ def inventory_homeassistant(section: Section) -> InventoryResult:
                 "supported": info.get("supported"),
                 "healthy": supervisor.get("healthy"),
                 "auto_update": supervisor.get("auto_update"),
+                **_backup_inventory(section),
             }
         ),
     )
