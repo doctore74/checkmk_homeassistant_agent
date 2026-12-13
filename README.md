@@ -16,19 +16,22 @@ From the machine (standard Checkmk Linux agent):
 - CPU load and utilization, memory, uptime, kernel counters
 - data disk usage, disk I/O, network interfaces, TCP connections
 
-From Home Assistant (Supervisor API, with the MKP):
+From Home Assistant (Supervisor and Core API, with the MKP):
 
 | Service | Checks |
 |---|---|
-| Home Assistant | Core, OS and Supervisor versions; CRIT if unhealthy, WARN if unsupported |
+| Home Assistant | Core, OS and Supervisor versions; CRIT if unhealthy or the Core API does not answer, WARN if unsupported; Core API response time |
 | Home Assistant Updates | available updates for Core, OS, Supervisor and apps (state configurable) |
 | Home Assistant Repairs | issues reported by the Supervisor |
-| Home Assistant Backup | age of the newest backup containing the Home Assistant configuration |
+| Home Assistant Backup | age of the newest backup containing the Home Assistant configuration, also automatic backups on a NAS or in the cloud; WARN if the last automatic backup failed; schedule, targets, retention |
+| Home Assistant Integrations | integrations that did not load (setup error, retry, migration error) with the reason; states and ignored integrations configurable |
+| Home Assistant Entities | number of entities, unavailable and unknown ones with graphs; optional levels |
 | Home Assistant App &lt;name&gt; | state, version, CPU and memory of every running app |
 
 HW/SW inventory (service *Check_MK HW/SW Inventory*): Home Assistant OS as operating system,
 hardware (manufacturer, product, CPU, BIOS), a **Home Assistant** node with versions, machine,
-board, boot slot, data disk, update channel and health, plus the tables **Apps** and **Backups**.
+board, boot slot, data disk, update channel, health and backup settings, plus the tables
+**Apps** and **Backups**.
 
 Host labels for rules and views: `homeassistant/installation` (`os` or `supervised`),
 `homeassistant/machine` (e.g. `raspberrypi5-64`) and `homeassistant/channel`.
@@ -38,6 +41,7 @@ flowchart LR
   CMK["Checkmk server<br/>+ MKP homeassistant_agent"] -- "TCP 6556<br/>optionally encrypted" --> APP["Home Assistant app<br/>Checkmk Agent"]
   APP -- "/proc, /sys" --> HOST["Home Assistant OS machine"]
   APP -- "Supervisor API" --> SUP["Supervisor:<br/>Core, OS, apps, backups"]
+  APP -- "Core API" --> CORE["Home Assistant Core:<br/>integrations, entities,<br/>backup settings"]
 ```
 
 ## Requirements

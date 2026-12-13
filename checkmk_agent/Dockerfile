@@ -13,7 +13,7 @@ LABEL io.hass.type="app" \
 # Upstream Checkmk Linux agent, pinned; bump together with the tested Checkmk version.
 ARG CMK_AGENT_REF=v2.5.0p22
 
-RUN apk add --no-cache busybox-extras bash grep socat curl jq openssl coreutils procps ethtool \
+RUN apk add --no-cache busybox-extras bash grep socat curl jq openssl coreutils procps ethtool websocat \
  && curl -fsSL -o /usr/bin/check_mk_agent \
     "https://raw.githubusercontent.com/Checkmk/checkmk/${CMK_AGENT_REF}/agents/check_mk_agent.linux" \
  && sed -i '1s|^#!.*|#!/bin/bash|' /usr/bin/check_mk_agent \

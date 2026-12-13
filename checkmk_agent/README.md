@@ -1,8 +1,9 @@
 # Checkmk Agent
 
 Monitor this Home Assistant machine with Checkmk: runs the Checkmk Linux agent (CPU, memory,
-disk, network) and reports Home Assistant data from the Supervisor - versions and updates,
-apps, backups and repairs. Optional encryption and an allow-list of clients.
+disk, network) and reports Home Assistant data - versions and updates, apps, backups (also on
+a NAS or in the cloud), repairs, integrations that did not load and unavailable entities.
+Optional encryption and an allow-list of clients.
 
 Use it together with the `homeassistant_agent` MKP in Checkmk, see the
 [project page](https://github.com/doctore74/checkmk_homeassistant_agent).

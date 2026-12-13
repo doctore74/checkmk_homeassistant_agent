@@ -4,9 +4,16 @@ catalog: app/homeassistant
 license: GPL-2.0-only
 distribution: checkmk_homeassistant_agent
 description:
- Uses the section homeassistant_supervisor of the "Checkmk Agent" Home Assistant app,
- which reads the Home Assistant Supervisor API on Home Assistant OS and Supervised
- installations.
+ Uses the section homeassistant_supervisor of the "Checkmk Agent" Home Assistant app.
+
+ Counts backups that contain the Home Assistant configuration: full backups and automatic
+ backups stored on the machine (Supervisor API), and since app version 0.4.0 also the last
+ successful automatic backup of the backup integration, even if it is stored only on a NAS
+ or in the cloud.
+
+ WARN/CRIT by default if the newest backup is older than 2/7 days. Also WARN if the last
+ automatic backup attempt failed. Shows the schedule, the backup targets, the retention and
+ the next automatic backup. All states can be set with the rule "Home Assistant backup".
 
 discovery:
  One service per host.

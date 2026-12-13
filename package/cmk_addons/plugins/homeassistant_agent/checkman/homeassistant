@@ -8,5 +8,9 @@ description:
  which reads the Home Assistant Supervisor API on Home Assistant OS and Supervised
  installations.
 
+ Shows the versions of Core, OS and Supervisor, CRIT if the Supervisor reports the system
+ as unhealthy, WARN if the installation is not supported. Since app version 0.4.0 it also
+ checks that the Core API answers (CRIT otherwise) and graphs its response time.
+
 discovery:
  One service per host.

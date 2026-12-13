@@ -4,6 +4,7 @@
 """Metrics and graphs of the Home Assistant check plug-ins."""
 
 from cmk.graphing.v1 import Title
+from cmk.graphing.v1.graphs import Graph
 from cmk.graphing.v1.metrics import (
     Color,
     DecimalNotation,
@@ -48,6 +49,47 @@ metric_homeassistant_backup_age = Metric(
     title=Title("Age of the newest backup"),
     unit=Unit(TimeNotation()),
     color=Color.PURPLE,
+)
+
+metric_homeassistant_api_response_time = Metric(
+    name="homeassistant_api_response_time",
+    title=Title("Core API response time"),
+    unit=Unit(TimeNotation()),
+    color=Color.CYAN,
+)
+
+metric_homeassistant_integrations_failed = Metric(
+    name="homeassistant_integrations_failed",
+    title=Title("Integrations not loaded"),
+    unit=Unit(DecimalNotation(""), StrictPrecision(0)),
+    color=Color.RED,
+)
+
+metric_homeassistant_entities_total = Metric(
+    name="homeassistant_entities_total",
+    title=Title("Entities"),
+    unit=Unit(DecimalNotation(""), StrictPrecision(0)),
+    color=Color.BLUE,
+)
+
+metric_homeassistant_entities_unavailable = Metric(
+    name="homeassistant_entities_unavailable",
+    title=Title("Unavailable entities"),
+    unit=Unit(DecimalNotation(""), StrictPrecision(0)),
+    color=Color.ORANGE,
+)
+
+metric_homeassistant_entities_unknown = Metric(
+    name="homeassistant_entities_unknown",
+    title=Title("Entities with unknown state"),
+    unit=Unit(DecimalNotation(""), StrictPrecision(0)),
+    color=Color.GRAY,
+)
+
+graph_homeassistant_entities_state = Graph(
+    name="homeassistant_entities_state",
+    title=Title("Unavailable and unknown entities"),
+    simple_lines=["homeassistant_entities_unavailable", "homeassistant_entities_unknown"],
 )
 
 perfometer_homeassistant_cpu_percent = Perfometer(

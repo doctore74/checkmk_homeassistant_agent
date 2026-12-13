@@ -1,0 +1,15 @@
+title: Home Assistant: unavailable entities
+agents: linux
+catalog: app/homeassistant
+license: GPL-2.0-only
+distribution: checkmk_homeassistant_agent
+description:
+ Uses the section homeassistant_supervisor of the "Checkmk Agent" Home Assistant app
+ (version 0.4.0 or newer), which reads the entity states from the Home Assistant Core API.
+
+ Shows the number of entities and how many are unavailable or unknown, with graphs, and the
+ unavailable ones per domain. There are no levels by default, since many installations always
+ have some unavailable entities; set them with the rule "Home Assistant entities".
+
+discovery:
+ One service per host.

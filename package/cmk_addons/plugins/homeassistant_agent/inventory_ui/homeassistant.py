@@ -54,6 +54,11 @@ node_software_applications_homeassistant = Node(
         "supported": BoolField(Title("Supported")),
         "healthy": BoolField(Title("Healthy")),
         "auto_update": BoolField(Title("Supervisor auto update")),
+        "backup_schedule": TextField(Title("Automatic backups")),
+        "backup_targets": TextField(Title("Backup targets")),
+        "backup_retention": TextField(Title("Backup retention")),
+        "backup_last_automatic": NumberField(Title("Last automatic backup"), render=_render_date),
+        "backup_next_automatic": NumberField(Title("Next automatic backup"), render=_render_date),
     },
 )
 

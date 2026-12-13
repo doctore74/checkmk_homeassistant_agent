@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.4.0] - 2026-12-13
+
+### Added
+
+- **Home Assistant Integrations**: integrations that Home Assistant could not load, with
+  domain, state and reason. Default: setup error and migration error CRIT, retry (device or
+  service not reachable) WARN. New rule *Home Assistant integrations* for the states and
+  integrations to ignore.
+- **Home Assistant Entities**: number of entities, unavailable and unknown ones with graphs,
+  unavailable ones per domain. New rule *Home Assistant entities* with optional levels.
+- **Home Assistant**: checks that the Core API answers (CRIT otherwise), graph of its response
+  time.
+- HW/SW inventory: backup schedule, targets, retention, last and next automatic backup.
+
+### Changed
+
+- **Home Assistant Backup** also counts the automatic backups of Home Assistant that are stored
+  only on a NAS or in the cloud. Before, only backups on the machine itself counted, so such
+  setups showed far too old backups. WARN if the last automatic backup attempt failed; shows
+  schedule, targets, retention and the next automatic backup.
+- The app needs access to the Home Assistant Core API (`homeassistant_api`); the backup
+  password is never sent to Checkmk.
+
 ## [0.3.2] - 2026-12-12
 
 ### Changed

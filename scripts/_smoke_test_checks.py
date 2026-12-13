@@ -45,6 +45,23 @@ table = [
         {"slug": "x_stopped", "name": "Stopped app", "version": "1", "state": "stopped"},
     ]}),
     line("addons/core_mosquitto/stats", {"cpu_percent": 0.2, "memory_usage": 15077376}),
+    line("core/api", {"status": 200, "time_ms": 8}),
+    line("core/config_entries", {"total": 3, "states": {"loaded": 1, "setup_retry": 1, "setup_error": 1},
+                                 "problems": [
+        {"domain": "brother", "title": "Printer", "state": "setup_retry", "reason": "SNMP timeout"},
+        {"domain": "broken", "title": "Broken", "state": "setup_error", "reason": None}]}),
+    line("core/entities", {"total": 200, "unavailable": 30, "unknown": 5,
+                           "unavailable_by_domain": {"sensor": 20, "switch": 10}}),
+    line("core/backup_config", {"config": {
+        "automatic_backups_configured": True,
+        "create_backup": {"agent_ids": ["synology_dsm.X"]},
+        "last_attempted_automatic_backup": iso(now - 3600 - 60),
+        "last_completed_automatic_backup": iso(now - 3600),
+        "last_completed_automatic_backup_size": 5000,
+        "next_automatic_backup": iso(now + 80000),
+        "retention": {"copies": 3, "days": None},
+        "schedule": {"recurrence": "daily", "days": []}},
+        "agents": [{"agent_id": "synology_dsm.X", "name": "SynologyNAS"}]}),
     ["garbage line without json"],
 ]
 
@@ -64,12 +81,43 @@ assert any("2 updates" in r.summary for r in upd if isinstance(r, Result)), upd
 
 assert State.worst(*states(m.check_homeassistant_repairs(s))) == State.WARN
 
-bk = list(m.check_homeassistant_backup({"age": ("fixed", (2 * 86400.0, 7 * 86400.0)), "state_no_backup": 1}, s))
-assert State.worst(*states(bk)) == State.WARN, bk  # 3 days > 2 days, partial without HA ignored
+BK = {"age": ("fixed", (2 * 86400.0, 7 * 86400.0)), "state_no_backup": 1,
+      "state_failed_attempt": 1, "state_no_schedule": 0}
+# local backups only (as with app < 0.4.0): 3 days > 2 days, partial without HA ignored
+local_only = m.parse_homeassistant_supervisor([r for r in table if not r[0].startswith("core/")])
+bk = list(m.check_homeassistant_backup(BK, local_only))
+assert State.worst(*states(bk)) == State.WARN, bk
 assert any("Automatic backup" in r.summary for r in bk if isinstance(r, Result)), bk
+# with the backup integration: the automatic backup to the NAS (1 h old) counts
+bk = list(m.check_homeassistant_backup(BK, s))
+assert State.worst(*states(bk)) == State.OK, bk
+assert any("SynologyNAS" in r.summary for r in bk if isinstance(r, Result)), bk
+failed = m.parse_homeassistant_supervisor([line("core/backup_config", {"config": {
+    "automatic_backups_configured": True, "schedule": {"recurrence": "daily"},
+    "last_attempted_automatic_backup": iso(now - 60),
+    "last_completed_automatic_backup": iso(now - 86400)}})])
+fb = list(m.check_homeassistant_backup(BK, failed))
+assert any("attempt failed" in r.summary for r in fb if isinstance(r, Result) and r.state == State.WARN), fb
+assert "password" not in json.dumps(s["core/backup_config"])
+
+INT = {"state_setup_error": 2, "state_setup_retry": 1, "state_migration_error": 2,
+       "state_failed_unload": 1, "ignore_domains": []}
+assert list(m.discover_homeassistant_integrations(s)) == [Service()]
+assert State.worst(*states(m.check_homeassistant_integrations(INT, s))) == State.CRIT
+assert State.worst(*states(m.check_homeassistant_integrations(dict(INT, ignore_domains=["broken"]), s))) == State.WARN
+assert State.worst(*states(m.check_homeassistant_integrations(dict(INT, ignore_domains=["broken", "Brother"]), s))) == State.OK
+
+ENT = {"unavailable": ("no_levels", None), "unavailable_percent": ("no_levels", None)}
+assert list(m.discover_homeassistant_entities(s)) == [Service()]
+assert State.worst(*states(m.check_homeassistant_entities(ENT, s))) == State.OK
+assert State.worst(*states(m.check_homeassistant_entities(dict(ENT, unavailable=("fixed", (10, 50))), s))) == State.WARN
+assert State.worst(*states(m.check_homeassistant_entities(dict(ENT, unavailable_percent=("fixed", (5.0, 10.0))), s))) == State.CRIT
+
+down = m.parse_homeassistant_supervisor([line("info", {"homeassistant": "x"}), line("core/api", {"status": 0})])
+assert State.worst(*states(m.check_homeassistant(down))) == State.CRIT
 none = list(m.check_homeassistant_backup({"age": ("no_levels", None), "state_no_backup": 2},
                                          m.parse_homeassistant_supervisor([line("backups", {"backups": []})])))
-assert states(none) == [State.CRIT], none
+assert State.worst(*states(none)) == State.CRIT, none
 
 assert list(m.discover_homeassistant_app(s)) == [Service(item="Mosquitto broker")]
 assert State.worst(*states(m.check_homeassistant_app("Mosquitto broker", s))) == State.OK
@@ -89,6 +137,7 @@ assert attrs[("hardware", "cpu")]["cpus"] == 2, attrs
 assert ("software", "bios") not in attrs, attrs  # empty values are left out
 app = attrs[("software", "applications", "homeassistant")]
 assert app["core_version"] == "2026.11.2" and app["boot_time"] == 1795298351, app
+assert app["backup_targets"] == "SynologyNAS" and app["backup_schedule"] == "daily", app
 rows = [r for r in inv if isinstance(r, TableRow)]
 assert {r.key_columns["slug"] for r in rows if r.path[-1] == "apps"} == {"core_mosquitto", "x_stopped"}
 assert len([r for r in rows if r.path[-1] == "backups"]) == 0  # synthetic backups have no slug
